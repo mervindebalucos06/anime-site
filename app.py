@@ -82,7 +82,10 @@ def search(q):
         a = card.select_one("a.film-poster") or card.select_one("a[href*='watch']")
         name = card.select_one("h3.film-name a") or card.select_one(".film-name a")
         if a and name:
-            out.append({"title": name.get_text(strip=True), "href": a.get("href")})
+            img = card.select_one("img")
+            poster = (img.get("data-src") or img.get("src")) if img else None
+            out.append({"title": name.get_text(strip=True), "href": a.get("href"),
+                        "poster": poster})
     if not out:
         for a in soup.select("a[href*='watch']"):
             t = a.get_text(strip=True)

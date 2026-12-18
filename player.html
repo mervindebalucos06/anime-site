@@ -3,208 +3,521 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>anime player</title>
+  <title>Anime Player</title>
   <style>
+    :root {
+      --bg: #0d0f14;
+      --surface: #151922;
+      --surface-2: #1c212d;
+      --surface-3: #252b39;
+      --border: #2a3040;
+      --text: #e8eaf0;
+      --muted: #8b93a7;
+      --accent: #7c6cff;
+      --accent-2: #a597ff;
+      --accent-soft: rgba(124, 108, 255, .16);
+      --watched: #3a4256;
+      --danger: #ff6b6b;
+      --radius: 12px;
+    }
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
-      background: #111; color: #eee; font-family: system-ui, sans-serif;
-      margin: 0; padding: 16px; display: flex; gap: 16px;
-      height: 100vh; overflow: hidden;
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column;
     }
-    .left { flex: 1 1 65%; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-    .right { flex: 1 1 35%; display: flex; flex-direction: column; gap: 10px; min-width: 300px; max-width: 420px; }
-    video { background: #000; border-radius: 8px; width: 100%; max-height: 56vh; outline: none; }
-    #status {
-      font-size: 13px; opacity: .85; padding: 6px 10px;
-      background: #1a1a1a; border-radius: 6px; word-break: break-word;
-    }
-    .row { display: flex; gap: 8px; align-items: center; }
-    .controls {
-      display: flex; gap: 8px; flex-wrap: wrap; padding: 10px;
-      background: #161616; border-radius: 8px;
-    }
-    .controls label {
-      font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
-      opacity: .6; display: block; margin-bottom: 4px;
-    }
-    .controls select {
-      padding: 7px 10px; border-radius: 6px; border: 1px solid #333;
-      background: #1c1c1c; color: #eee; font-size: 13px; min-width: 110px;
-    }
-    input, button {
-      padding: 8px 10px; border-radius: 6px; border: 1px solid #333;
-      background: #1c1c1c; color: #eee; font-size: 14px;
-    }
-    input { flex: 1; min-width: 0; }
+    button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
-    button:hover { background: #2a2a2a; }
-    .panel-title {
-      font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
-      opacity: .55; margin: 4px 0 2px;
+
+    /* ---------- header ---------- */
+    header {
+      display: flex; align-items: center; gap: 16px;
+      padding: 12px 20px; border-bottom: 1px solid var(--border);
+      background: rgba(13, 15, 20, .9); backdrop-filter: blur(8px);
+      position: sticky; top: 0; z-index: 5;
     }
-    #results, #eps {
-      flex: 1; overflow-y: auto; background: #151515; border-radius: 8px;
-      padding: 6px; display: flex; flex-direction: column; gap: 4px;
+    .brand {
+      display: flex; align-items: center; gap: 8px;
+      font-weight: 700; font-size: 17px; letter-spacing: -.01em; white-space: nowrap;
     }
-    #eps {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
-      align-content: start; gap: 4px;
+    .brand .logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), #ff7ab6);
+      display: grid; place-items: center;
     }
-    .item {
-      padding: 8px 10px; border-radius: 6px; background: #1d1d1d;
-      cursor: pointer; font-size: 14px; flex-shrink: 0;
+    .brand .logo svg { width: 14px; height: 14px; fill: #fff; margin-left: 2px; }
+    form.search {
+      flex: 1; max-width: 560px; display: flex; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 4px 4px 14px; transition: border-color .15s;
     }
-    .item:hover { background: #292929; }
-    .item.active { background: #2f4f7f; }
+    form.search:focus-within { border-color: var(--accent); }
+    form.search svg { width: 16px; height: 16px; stroke: var(--muted); flex-shrink: 0; }
+    form.search input {
+      flex: 1; min-width: 0; background: none; border: 0; outline: 0;
+      padding: 7px 10px;
+    }
+    form.search button {
+      border: 0; border-radius: 999px; padding: 7px 16px;
+      background: var(--accent); color: #fff; font-weight: 600;
+    }
+    form.search button:hover { background: var(--accent-2); }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--border); background: var(--surface);
+      border-radius: 999px; padding: 5px 12px; font-size: 12.5px; color: var(--muted);
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+
+    /* ---------- layout ---------- */
+    main {
+      flex: 1; min-height: 0; display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; padding: 20px;
+    }
+    .stage { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+
+    /* ---------- player ---------- */
+    .player {
+      position: relative; background: #000; border-radius: var(--radius);
+      overflow: hidden; aspect-ratio: 16 / 9; max-height: 68vh;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+    }
+    video { width: 100%; height: 100%; display: block; background: #000; outline: none; }
+    video::cue { background: rgba(0, 0, 0, .65); font-size: 1.05em; }
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px; text-align: center;
+      background: radial-gradient(ellipse at center, rgba(28, 33, 45, .85), rgba(0, 0, 0, .92));
+      color: var(--muted); padding: 20px; transition: opacity .2s;
+    }
+    .overlay.hidden { opacity: 0; pointer-events: none; }
+    .overlay .big { font-size: 18px; color: var(--text); font-weight: 600; }
+    .spinner {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid var(--surface-3); border-top-color: var(--accent);
+      animation: spin .8s linear infinite; display: none;
+    }
+    .overlay.loading .spinner { display: block; }
+    .overlay.error .big { color: var(--danger); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- now playing ---------- */
+    .now {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap;
+    }
+    .now h1 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+    .now .sub { color: var(--muted); font-size: 13px; margin-top: 2px; word-break: break-word; }
+    .epnav { display: flex; gap: 8px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      border: 1px solid var(--border); background: var(--surface);
+      border-radius: 10px; padding: 8px 14px; font-weight: 500;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--surface-3); }
+    .btn:disabled { opacity: .4; cursor: default; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-2); border-color: var(--accent-2); }
+
+    /* ---------- controls ---------- */
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end;
+      padding: 14px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .field label {
+      display: block; font-size: 11px; font-weight: 600; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 6px;
+    }
+    .seg {
+      display: inline-flex; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 9px; padding: 3px;
+    }
+    .seg button {
+      border: 0; background: none; border-radius: 6px;
+      padding: 5px 14px; font-weight: 600; font-size: 13px; color: var(--muted);
+    }
+    .seg button.on { background: var(--accent); color: #fff; }
+    .field select {
+      appearance: none; -webkit-appearance: none;
+      background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238b93a7'/%3E%3C/svg%3E") no-repeat right 10px center;
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 7px 30px 7px 11px; min-width: 120px; font-size: 13px;
+    }
+    .field select:focus { outline: 0; border-color: var(--accent); }
+    .toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--muted); padding-bottom: 6px; }
+    .toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    /* ---------- side cards ---------- */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); display: flex; flex-direction: column; min-height: 0;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+    }
+    .card-head h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .count { font-size: 12px; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 2px 9px; }
+    .results-card { flex: 0 1 auto; max-height: 42%; }
+    .eps-card { flex: 1 1 0; }
+    .scroll { overflow-y: auto; padding: 8px; min-height: 0; }
+    .scroll::-webkit-scrollbar { width: 8px; }
+    .scroll::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 8px; }
+    .empty { color: var(--muted); text-align: center; padding: 22px 10px; font-size: 13px; }
+
+    .result {
+      display: flex; align-items: center; gap: 12px; width: 100%;
+      border: 0; background: none; text-align: left;
+      padding: 6px; border-radius: 9px;
+    }
+    .result:hover { background: var(--surface-2); }
+    .result.active { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+    .result img, .result .ph {
+      width: 40px; height: 56px; border-radius: 6px; object-fit: cover;
+      background: var(--surface-3); flex-shrink: 0;
+    }
+    .result .ph { display: grid; place-items: center; color: var(--muted); font-weight: 700; }
+    .result span { font-size: 13.5px; line-height: 1.3; }
+
+    .eps-tools { display: flex; gap: 8px; padding: 10px 14px 0; }
+    .eps-tools input {
+      width: 100%; background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 7px 11px; outline: 0; font-size: 13px;
+    }
+    .eps-tools input:focus { border-color: var(--accent); }
+    .ranges { display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px 2px; scrollbar-width: thin; }
+    .ranges:empty { display: none; }
+    .ranges button {
+      flex-shrink: 0; border: 1px solid var(--border); background: var(--surface-2);
+      border-radius: 999px; padding: 4px 11px; font-size: 12px; color: var(--muted);
+    }
+    .ranges button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+    .eps-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 6px; align-content: start;
+    }
     .ep {
-      padding: 8px 4px; text-align: center; background: #1d1d1d;
-      border-radius: 6px; cursor: pointer; font-size: 13px;
+      border: 1px solid transparent; background: var(--surface-2);
+      border-radius: 8px; padding: 8px 2px; font-size: 13px; font-variant-numeric: tabular-nums;
     }
-    .ep:hover { background: #292929; }
-    .ep.active { background: #2f4f7f; font-weight: 600; }
+    .ep:hover { border-color: var(--surface-3); background: var(--surface-3); }
+    .ep.watched { color: var(--muted); background: var(--watched); }
+    .ep.active { background: var(--accent); color: #fff; font-weight: 700; }
+
+    /* ---------- responsive ---------- */
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; padding: 16px; }
+      .side { min-height: auto; }
+      .results-card { max-height: 320px; }
+      .eps-card { max-height: 420px; }
+      .chips { display: none; }
+    }
+    @media (max-width: 560px) {
+      header { padding: 10px 16px; gap: 10px; }
+      .brand span { display: none; }
+      .player { border-radius: 8px; }
+      .now h1 { font-size: 17px; }
+    }
   </style>
 </head>
 <body>
 
-  <div class="left">
-    <video id="v" controls playsinline crossorigin="anonymous"></video>
-    <div id="status">search an anime to begin</div>
-
-    <div class="controls">
-      <div>
-        <label>Type</label>
-        <select id="selType" onchange="reloadStream()">
-          <option value="sub">SUB</option>
-          <option value="dub">DUB</option>
-        </select>
-      </div>
-      <div>
-        <label>Server</label>
-        <select id="selServer" onchange="reloadStream()">
-          <option value="">auto</option>
-        </select>
-      </div>
-      <div>
-        <label>Quality</label>
-        <select id="selQuality" onchange="switchQuality()">
-          <option value="auto">auto</option>
-        </select>
-      </div>
-      <div>
-        <label>Subtitles</label>
-        <select id="selSub" onchange="switchSubtitle()">
-          <option value="off">off</option>
-        </select>
-      </div>
+  <header>
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></div>
+      <span>Anime Player</span>
     </div>
-
-    <div class="row">
-      <input id="q" placeholder="search anime..." value="one piece">
-      <button onclick="doSearch()">search</button>
+    <form class="search" id="searchForm">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" placeholder="Search anime…" autocomplete="off" value="detective conan">
+      <button type="submit">Search</button>
+    </form>
+    <div class="chips">
+      <button class="chip" data-q="detective conan">Detective Conan</button>
+      <button class="chip" data-q="one piece">One Piece</button>
+      <button class="chip" data-q="naruto">Naruto</button>
     </div>
-  </div>
+  </header>
 
-  <div class="right">
-    <div class="panel-title">results</div>
-    <div id="results"></div>
-    <div class="panel-title">episodes</div>
-    <div id="eps"></div>
-  </div>
+  <main>
+    <section class="stage">
+      <div class="player">
+        <video id="v" controls playsinline crossorigin="anonymous"></video>
+        <div class="overlay" id="overlay">
+          <div class="spinner"></div>
+          <div class="big" id="overlayTitle">Pick something to watch</div>
+          <div id="overlayMsg">Search for a show, choose it, then pick an episode.</div>
+        </div>
+      </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+      <div class="now">
+        <div>
+          <h1 id="nowTitle">Nothing playing</h1>
+          <div class="sub" id="status">Search an anime to begin</div>
+        </div>
+        <div class="epnav">
+          <button class="btn" id="prevBtn" disabled>‹ Prev</button>
+          <button class="btn primary" id="nextBtn" disabled>Next ›</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <label>Audio</label>
+          <div class="seg" id="typeSeg">
+            <button type="button" data-type="sub" class="on">SUB</button>
+            <button type="button" data-type="dub">DUB</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="selServer">Server</label>
+          <select id="selServer"><option value="">Auto</option></select>
+        </div>
+        <div class="field">
+          <label for="selQuality">Quality</label>
+          <select id="selQuality"><option value="auto">Auto</option></select>
+        </div>
+        <div class="field">
+          <label for="selSub">Subtitles</label>
+          <select id="selSub"><option value="off">Off</option></select>
+        </div>
+        <label class="toggle"><input type="checkbox" id="autoNext" checked> Autoplay next</label>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card results-card">
+        <div class="card-head"><h2>Results</h2><span class="count" id="resCount">0</span></div>
+        <div class="scroll" id="results"><div class="empty">No results yet</div></div>
+      </div>
+
+      <div class="card eps-card">
+        <div class="card-head"><h2>Episodes</h2><span class="count" id="epCount">0</span></div>
+        <div class="eps-tools"><input id="jump" type="number" min="1" placeholder="Jump to episode #"></div>
+        <div class="ranges" id="ranges"></div>
+        <div class="scroll"><div class="eps-grid" id="eps"></div><div class="empty" id="epsEmpty">Choose a show to see its episodes</div></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
   <script>
     const API = "http://localhost:3000";
+    const RANGE = 100;
+    const $ = id => document.getElementById(id);
+
     let hls = null;
     let currentAnimeId = null;
+    let currentTitle = "";
     let currentEp = null;
-    let currentQualities = [];
+    let currentType = "sub";
+    let episodesList = [];
+    let currentRange = 0;
     let subtitleTracks = [];
+    let searchToken = 0;
 
-    function setStatus(msg) {
-      document.getElementById("status").textContent = msg;
+    /* ---------- small helpers ---------- */
+    const store = {
+      get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    };
+    function setStatus(msg) { $("status").textContent = msg; }
+    function overlay(state, title, msg) {
+      const o = $("overlay");
+      o.className = "overlay" + (state === "hidden" ? " hidden" : state ? " " + state : "");
+      if (title !== undefined) $("overlayTitle").textContent = title;
+      if (msg !== undefined) $("overlayMsg").textContent = msg;
+    }
+    function watchedSet(id) { return new Set(store.get("watched:" + id, [])); }
+    function markWatched(id, num) {
+      const s = watchedSet(id); s.add(String(num));
+      store.set("watched:" + id, [...s]);
+      store.set("last:" + id, String(num));
     }
 
-    async function doSearch() {
-      const q = document.getElementById("q").value.trim();
+    /* ---------- search ---------- */
+    async function doSearch(q) {
+      q = (q ?? $("q").value).trim();
       if (!q) return;
-      setStatus("searching...");
-      document.getElementById("eps").innerHTML = "";
-      document.getElementById("results").innerHTML = "";
+      $("q").value = q;
+      const token = ++searchToken;
+      const box = $("results");
+      box.innerHTML = '<div class="empty">Searching…</div>';
+      $("resCount").textContent = "…";
+      setStatus(`Searching for “${q}”…`);
       try {
         const r = await fetch(`${API}/api/anime/search?q=${encodeURIComponent(q)}`);
         const j = await r.json();
-        const box = document.getElementById("results");
-        setStatus(`${j.results.length} results`);
-        for (const hit of j.results) {
-          const m = hit.href.match(/-(\d+)(?:\?|$)/);
-          if (!m) continue;
-          const id = m[1];
-          const d = document.createElement("div");
-          d.className = "item";
-          d.textContent = hit.title;
-          d.onclick = () => {
-            document.querySelectorAll(".item").forEach(x => x.classList.remove("active"));
-            d.classList.add("active");
-            loadEpisodes(id, hit.title);
+        if (token !== searchToken) return;
+        box.innerHTML = "";
+        const hits = (j.results || []).map(h => ({ ...h, id: (h.href.match(/-(\d+)(?:\?|$)/) || [])[1] })).filter(h => h.id);
+        $("resCount").textContent = hits.length;
+        setStatus(`${hits.length} results for “${q}”`);
+        if (!hits.length) { box.innerHTML = '<div class="empty">No results. Try a shorter title.</div>'; return; }
+        for (const hit of hits) {
+          const b = document.createElement("button");
+          b.className = "result";
+          b.dataset.id = hit.id;
+          if (hit.poster) {
+            const img = document.createElement("img");
+            img.src = hit.poster; img.alt = ""; img.loading = "lazy";
+            img.onerror = () => img.replaceWith(placeholder(hit.title));
+            b.appendChild(img);
+          } else {
+            b.appendChild(placeholder(hit.title));
+          }
+          const t = document.createElement("span");
+          t.textContent = hit.title;
+          b.appendChild(t);
+          b.onclick = () => {
+            document.querySelectorAll(".result").forEach(x => x.classList.toggle("active", x === b));
+            loadEpisodes(hit.id, hit.title);
           };
-          box.appendChild(d);
+          if (hit.id === currentAnimeId) b.classList.add("active");
+          box.appendChild(b);
         }
       } catch (e) {
-        setStatus("search failed: " + e.message);
+        if (token !== searchToken) return;
+        box.innerHTML = '<div class="empty">Search failed. Is the API running on port 3000?</div>';
+        $("resCount").textContent = "0";
+        setStatus("Search failed: " + e.message);
       }
     }
+    function placeholder(title) {
+      const d = document.createElement("div");
+      d.className = "ph"; d.textContent = (title || "?").trim().charAt(0).toUpperCase();
+      return d;
+    }
 
+    /* ---------- episodes ---------- */
     async function loadEpisodes(animeId, title) {
       currentAnimeId = animeId;
-      setStatus(`loading episodes for ${title}...`);
-      const box = document.getElementById("eps");
-      box.innerHTML = "";
+      currentTitle = title;
+      episodesList = [];
+      $("eps").innerHTML = "";
+      $("ranges").innerHTML = "";
+      $("epCount").textContent = "…";
+      $("epsEmpty").style.display = "";
+      $("epsEmpty").textContent = "Loading episodes…";
+      setStatus(`Loading episodes for ${title}…`);
       try {
         const r = await fetch(`${API}/api/anime/${animeId}/episodes`);
         const j = await r.json();
-        if (!j.episodes || !j.episodes.length) {
-          setStatus(`no episodes found for ${title}`);
+        if (currentAnimeId !== animeId) return;
+        episodesList = j.episodes || [];
+        $("epCount").textContent = episodesList.length;
+        if (!episodesList.length) {
+          $("epsEmpty").textContent = "No episodes found";
+          setStatus(`No episodes found for ${title}`);
           return;
         }
-        setStatus(`${title} — ${j.episodes.length} episodes`);
-        for (const ep of j.episodes) {
-          const d = document.createElement("div");
-          d.className = "ep";
-          d.textContent = ep.num;
-          d.onclick = () => {
-            document.querySelectorAll(".ep").forEach(x => x.classList.remove("active"));
-            d.classList.add("active");
-            playEpisode(animeId, ep.num);
-          };
-          box.appendChild(d);
-        }
+        $("epsEmpty").style.display = "none";
+        const last = store.get("last:" + animeId, null);
+        const lastIdx = last ? episodesList.findIndex(e => e.num === last) : -1;
+        renderRanges();
+        showRange(lastIdx >= 0 ? Math.floor(lastIdx / RANGE) : 0);
+        setStatus(last ? `${title} · ${episodesList.length} episodes · last watched ep ${last}`
+                       : `${title} · ${episodesList.length} episodes`);
+        if (!currentEp) overlay("", title, last ? `Continue with episode ${last}, or pick any episode.` : "Pick an episode to start watching.");
       } catch (e) {
-        setStatus("episode fetch failed: " + e.message);
+        $("epsEmpty").textContent = "Couldn't load episodes";
+        setStatus("Episode fetch failed: " + e.message);
       }
     }
 
+    function renderRanges() {
+      const box = $("ranges");
+      box.innerHTML = "";
+      if (episodesList.length <= RANGE) return;
+      for (let i = 0; i * RANGE < episodesList.length; i++) {
+        const from = episodesList[i * RANGE].num;
+        const to = episodesList[Math.min((i + 1) * RANGE, episodesList.length) - 1].num;
+        const b = document.createElement("button");
+        b.textContent = `${from}–${to}`;
+        b.onclick = () => showRange(i);
+        box.appendChild(b);
+      }
+    }
+
+    function showRange(i) {
+      currentRange = i;
+      [...$("ranges").children].forEach((b, k) => b.classList.toggle("on", k === i));
+      const on = $("ranges").children[i];
+      if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const box = $("eps");
+      box.innerHTML = "";
+      const watched = watchedSet(currentAnimeId);
+      const frag = document.createDocumentFragment();
+      for (const ep of episodesList.slice(i * RANGE, (i + 1) * RANGE)) {
+        const b = document.createElement("button");
+        b.className = "ep";
+        b.textContent = ep.num;
+        b.dataset.num = ep.num;
+        if (watched.has(ep.num)) b.classList.add("watched");
+        if (ep.num === String(currentEp) && currentAnimeId === playingAnimeId) b.classList.add("active");
+        b.title = `Episode ${ep.num}`;
+        b.onclick = () => playEpisode(currentAnimeId, ep.num);
+        frag.appendChild(b);
+      }
+      box.appendChild(frag);
+    }
+
+    function highlightEp() {
+      const watched = watchedSet(currentAnimeId);
+      document.querySelectorAll(".ep").forEach(b => {
+        b.classList.toggle("active", b.dataset.num === String(currentEp));
+        b.classList.toggle("watched", watched.has(b.dataset.num));
+      });
+    }
+
+    function epIndex(num, list = playingList) { return list.findIndex(e => e.num === String(num)); }
+    function updateNav() {
+      const i = epIndex(currentEp);
+      $("prevBtn").disabled = i <= 0;
+      $("nextBtn").disabled = i < 0 || i >= episodesList.length - 1;
+    }
+    function stepEp(delta) {
+      const i = epIndex(currentEp);
+      const next = playingList[i + delta];
+      if (next) playEpisode(playingAnimeId, next.num);
+    }
+
+    /* ---------- playback ---------- */
+    let playingAnimeId = null;
+    let playingList = [];
+    let playingTitle = "";
+
     async function playEpisode(animeId, ep) {
-      currentAnimeId = animeId;
-      currentEp = ep;
-      await fetchStream(animeId, ep);
+      if (animeId === currentAnimeId) { playingList = episodesList; playingTitle = currentTitle; }
+      playingAnimeId = animeId;
+      currentEp = String(ep);
+      const i = epIndex(currentEp);
+      if (animeId === currentAnimeId && i >= 0 && Math.floor(i / RANGE) !== currentRange) showRange(Math.floor(i / RANGE));
+      markWatched(animeId, currentEp);
+      if (animeId === currentAnimeId) highlightEp();
+      updateNav();
+      $("nowTitle").textContent = `${playingTitle} · Episode ${currentEp}`;
+      document.title = `Ep ${currentEp} · ${playingTitle}`;
+      await fetchStream(animeId, currentEp);
     }
 
     async function reloadStream() {
-      if (!currentAnimeId || !currentEp) return;
-      await fetchStream(currentAnimeId, currentEp);
+      if (!playingAnimeId || !currentEp) return;
+      await fetchStream(playingAnimeId, currentEp);
     }
 
     function clearSubtitles() {
-      const v = document.getElementById("v");
-      for (let i = 0; i < v.textTracks.length; i++) {
-        v.textTracks[i].mode = "disabled";
-      }
+      const v = $("v");
+      for (let i = 0; i < v.textTracks.length; i++) v.textTracks[i].mode = "disabled";
       [...v.querySelectorAll("track")].forEach(t => t.remove());
       subtitleTracks = [];
     }
 
     function setOnlyTrack(idx) {
-      const v = document.getElementById("v");
+      const v = $("v");
       for (let i = 0; i < v.textTracks.length; i++) {
         v.textTracks[i].mode = (i === idx) ? "showing" : "disabled";
       }
@@ -212,10 +525,9 @@
 
     function populateSubtitles(subs) {
       clearSubtitles();
-      const v = document.getElementById("v");
-      const sel = document.getElementById("selSub");
-      sel.innerHTML = '<option value="off">off</option>';
-      subtitleTracks = [];
+      const v = $("v");
+      const sel = $("selSub");
+      sel.innerHTML = '<option value="off">Off</option>';
 
       subs.forEach((sub, idx) => {
         const track = document.createElement("track");
@@ -257,7 +569,7 @@
     }
 
     function switchSubtitle() {
-      const val = document.getElementById("selSub").value;
+      const val = $("selSub").value;
       if (val === "off") {
         setOnlyTrack(-1);
         setSubPref("off");
@@ -269,27 +581,26 @@
     }
 
     function populateQualities(levels) {
-      const sel = document.getElementById("selQuality");
-      sel.innerHTML = '<option value="auto">auto</option>';
-      currentQualities = [];
+      const sel = $("selQuality");
+      sel.innerHTML = '<option value="auto">Auto</option>';
       levels.forEach((lv, idx) => {
-        let label = lv.height ? `${lv.height}p` : `${Math.round((lv.bitrate||0)/1000)}k`;
         const o = document.createElement("option");
         o.value = idx;
-        o.textContent = label;
+        o.textContent = lv.height ? `${lv.height}p` : `${Math.round((lv.bitrate || 0) / 1000)}k`;
         sel.appendChild(o);
-        currentQualities.push({ idx, label, height: lv.height });
       });
       sel.value = "auto";
     }
 
     async function fetchStream(animeId, ep) {
-      const v = document.getElementById("v");
+      const v = $("v");
       if (hls) { hls.destroy(); hls = null; }
+      v.removeAttribute("src"); v.load();
 
-      const type = document.getElementById("selType").value;
-      const server = document.getElementById("selServer").value;
-      setStatus(`resolving ep ${ep} (${type})...`);
+      const type = currentType;
+      const server = $("selServer").value;
+      overlay("loading", `Loading episode ${ep}`, `Finding a ${type.toUpperCase()} stream…`);
+      setStatus(`Resolving episode ${ep} (${type.toUpperCase()})…`);
 
       const params = new URLSearchParams({ ep: String(ep), type });
       if (server) params.set("server", server);
@@ -297,71 +608,107 @@
       try {
         const r = await fetch(`${API}/api/anime/${animeId}/stream?${params}`);
         const j = await r.json();
+        if (String(ep) !== currentEp || animeId !== playingAnimeId) return; // user moved on
         if (!j.manifest) {
-          setStatus("no manifest: " + JSON.stringify(j));
+          overlay("error", "Couldn't load this episode", (j.error || "No stream found") + ". Try another server or switch SUB/DUB.");
+          setStatus("No stream: " + (j.error || "unknown error"));
+          fillServers(j.servers, type, server);
           return;
         }
 
-        const selServer = document.getElementById("selServer");
-        const prevServer = selServer.value;
-        selServer.innerHTML = '<option value="">auto</option>';
-        for (const s of (j.servers || [])) {
-          if (s.type !== type) continue;
-          const o = document.createElement("option");
-          o.value = s.name;
-          o.textContent = s.name;
-          selServer.appendChild(o);
-        }
-        selServer.value = j.server || prevServer || "";
+        fillServers(j.servers, type, j.server || server);
+        if (j.type && j.type !== type) setStatus(`No ${type.toUpperCase()} available, playing ${j.type.toUpperCase()}`);
 
         const url = API + j.manifest;
-        setStatus(`ep ${j.episode} | ${j.type.toUpperCase()} | ${j.server} | loading...`);
-
+        const info = `${(j.type || type).toUpperCase()} · ${j.server}`;
+        setStatus(`${info} · buffering…`);
         populateSubtitles(j.subtitles || []);
 
-        if (Hls.isSupported()) {
+        if (window.Hls && Hls.isSupported()) {
           hls = new Hls({ enableWorker: true });
           hls.loadSource(url);
           hls.attachMedia(v);
-          hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
             populateQualities(hls.levels || []);
-            setStatus(`ep ${j.episode} | ${j.type.toUpperCase()} | ${j.server} | ready`);
+            setStatus(info);
+            overlay("hidden");
             v.play().catch(() => {});
           });
           hls.on(Hls.Events.ERROR, (_, data) => {
             console.error("hls error", data);
             if (data.fatal) {
-              setStatus(`hls error: ${data.type} / ${data.details}`);
+              overlay("error", "Playback error", `${data.details}. Try another server.`);
+              setStatus(`Playback error: ${data.type} / ${data.details}`);
             }
           });
         } else if (v.canPlayType("application/vnd.apple.mpegurl")) {
           v.src = url;
-          v.addEventListener("loadedmetadata", () => v.play().catch(()=>{}), { once: true });
+          v.addEventListener("loadedmetadata", () => { overlay("hidden"); setStatus(info); v.play().catch(() => {}); }, { once: true });
         } else {
-          setStatus("HLS not supported in this browser");
+          overlay("error", "Not supported", "This browser can't play HLS video.");
         }
       } catch (e) {
-        setStatus("stream failed: " + e.message);
+        overlay("error", "Couldn't reach the server", "Make sure app.py is running on port 3000.");
+        setStatus("Stream failed: " + e.message);
       }
+    }
+
+    function fillServers(list, type, selected) {
+      const sel = $("selServer");
+      sel.innerHTML = '<option value="">Auto</option>';
+      for (const s of (list || [])) {
+        if (s.type !== type) continue;
+        const o = document.createElement("option");
+        o.value = s.name; o.textContent = s.name;
+        sel.appendChild(o);
+      }
+      sel.value = [...sel.options].some(o => o.value === selected) ? selected : "";
     }
 
     function switchQuality() {
       if (!hls) return;
-      const val = document.getElementById("selQuality").value;
+      const val = $("selQuality").value;
       if (val === "auto") {
         hls.currentLevel = -1;
-        hls.autoLevelEnabled = true;
       } else {
         const idx = parseInt(val, 10);
-        if (!isNaN(idx) && idx >= 0 && idx < hls.levels.length) {
-          hls.currentLevel = idx;
-          hls.autoLevelEnabled = false;
-        }
+        if (!isNaN(idx) && idx >= 0 && idx < hls.levels.length) hls.currentLevel = idx;
       }
     }
 
-    document.getElementById("q").addEventListener("keydown", e => {
-      if (e.key === "Enter") doSearch();
+    /* ---------- wiring ---------- */
+    $("searchForm").addEventListener("submit", e => { e.preventDefault(); doSearch(); });
+    document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => doSearch(c.dataset.q)));
+    $("typeSeg").addEventListener("click", e => {
+      const b = e.target.closest("button[data-type]");
+      if (!b || b.dataset.type === currentType) return;
+      currentType = b.dataset.type;
+      document.querySelectorAll("#typeSeg button").forEach(x => x.classList.toggle("on", x === b));
+      $("selServer").value = "";
+      reloadStream();
+    });
+    $("selServer").addEventListener("change", reloadStream);
+    $("selQuality").addEventListener("change", switchQuality);
+    $("selSub").addEventListener("change", switchSubtitle);
+    $("prevBtn").addEventListener("click", () => stepEp(-1));
+    $("nextBtn").addEventListener("click", () => stepEp(1));
+    $("jump").addEventListener("keydown", e => {
+      if (e.key !== "Enter" || !currentAnimeId) return;
+      const n = String(parseInt(e.target.value, 10));
+      if (epIndex(n, episodesList) >= 0) { playEpisode(currentAnimeId, n); e.target.value = ""; e.target.blur(); }
+      else setStatus(`Episode ${e.target.value} not found`);
+    });
+    $("v").addEventListener("ended", () => {
+      if ($("autoNext").checked && !$("nextBtn").disabled) stepEp(1);
+    });
+    try { $("autoNext").checked = store.get("autoNext", true); } catch (e) {}
+    $("autoNext").addEventListener("change", e => store.set("autoNext", e.target.checked));
+
+    // keyboard: N = next episode, P = previous (ignored while typing)
+    document.addEventListener("keydown", e => {
+      if (e.target.matches("input, select, textarea")) return;
+      if (e.key === "n" || e.key === "N") { if (!$("nextBtn").disabled) stepEp(1); }
+      if (e.key === "p" || e.key === "P") { if (!$("prevBtn").disabled) stepEp(-1); }
     });
 
     doSearch();
