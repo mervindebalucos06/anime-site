@@ -536,6 +536,7 @@
         track.srclang = sub.lang || "en";
         track.src = API + sub.proxy;
         track.default = false;
+        track.addEventListener("error", () => onTrackError(idx, track.label));
         v.appendChild(track);
         subtitleTracks.push(track);
 
@@ -558,6 +559,22 @@
         setOnlyTrack(pick);
       } else {
         sel.value = "off";
+      }
+    }
+
+    // a subtitle file failed to load: fall back to English so the viewer isn't left with nothing
+    function onTrackError(idx, label) {
+      const sel = $("selSub");
+      const opt = sel.querySelector(`option[value="${idx}"]`);
+      if (opt && !opt.textContent.includes("unavailable")) opt.textContent += " (unavailable)";
+      if (sel.value !== String(idx)) return;
+      const en = subtitleTracks.findIndex((t, i) => i !== idx && t.srclang === "en");
+      if (en >= 0) {
+        sel.value = String(en);
+        setOnlyTrack(en);
+        setStatus(`${label} couldn't load right now, showing English instead`);
+      } else {
+        setStatus(`${label} couldn't load right now`);
       }
     }
 

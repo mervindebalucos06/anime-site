@@ -4,7 +4,7 @@ hianime relay — Flask.
 supports sub/dub, server selection, clean quality labels, subtitle proxy.
 run: python app.py
 """
-import base64, re, time, json
+import base64, re, time, json, os, hashlib, html, threading
 from urllib.parse import urljoin, quote, urlparse, unquote
 from flask import Flask, request, jsonify, Response, stream_with_context
 from flask_cors import CORS
@@ -239,6 +239,7 @@ LANG_CODES = {
     "portuguese": "pt", "português": "pt", "french": "fr", "german": "de",
     "italian": "it", "arabic": "ar", "russian": "ru", "indonesian": "id",
     "thai": "th", "vietnamese": "vi", "turkish": "tr", "japanese": "ja",
+    "chinese": "zh", "korean": "ko", "malay": "ms",
 }
 
 def lang_from_label(label):
@@ -316,7 +317,21 @@ def api_stream(anime_id):
             "label": label,
             "lang":  lang_from_label(label) or s.get("lang") or s.get("language") or "en",
             "proxy": f"/api/proxy/sub?u={quote(b64(surl))}&ref={quote(b64(chosen['embed']))}",
+            "_src":  surl,
         })
+
+    # no real Spanish track? offer one machine-translated from English
+    if not any(s["lang"] == "es" for s in subs_out):
+        en = next((s for s in subs_out if s["lang"] == "en"), None)
+        if en:
+            subs_out.append({
+                "label": "Spanish (auto)",
+                "lang":  "es",
+                "proxy": f"/api/proxy/sub-translate?u={quote(b64(en['_src']))}"
+                         f"&ref={quote(b64(chosen['embed']))}&to=es",
+            })
+    for s in subs_out:
+        s.pop("_src", None)
 
     manifest_proxy = f"/api/proxy/manifest?u={quote(b64(res['m3u8']))}&ref={quote(b64(chosen['embed']))}"
     return jsonify({
@@ -384,6 +399,118 @@ def proxy_sub():
     if not r:
         return jsonify({"error": "subtitle fetch failed"}), 502
     return Response(r.text, mimetype="text/vtt")
+
+# ---------- machine-translated subtitles ----------
+SUB_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "subs_cache")
+TAG_RE = re.compile(r"<[^>]+>")
+CHUNK_CHARS = 4000  # Google's free endpoint caps a request at ~5000 chars
+
+def parse_vtt(text):
+    """Split a VTT file into (header, [(timing_lines, text_lines)])."""
+    blocks = re.split(r"\r?\n\s*\r?\n", text.strip())
+    header, cues = blocks[0] if blocks else "WEBVTT", []
+    for block in blocks[1:]:
+        lines = block.splitlines()
+        t = next((i for i, l in enumerate(lines) if "-->" in l), None)
+        if t is None:
+            continue  # NOTE / STYLE blocks
+        cues.append((lines[:t + 1], lines[t + 1:]))
+    return header, cues
+
+_gt_lock = threading.Lock()
+_gt_last = [0.0]
+GT_MIN_INTERVAL = 1.0  # stay well under Google's free-tier rate limit
+
+def google_translate(text, target, retries=2):
+    """One throttled request to Google Translate. Requests are serialized."""
+    from deep_translator import GoogleTranslator
+    from deep_translator.exceptions import TooManyRequests
+    last = None
+    for attempt in range(retries):
+        with _gt_lock:
+            wait = _gt_last[0] + GT_MIN_INTERVAL - time.time()
+            if wait > 0:
+                time.sleep(wait)
+            try:
+                return GoogleTranslator(source="en", target=target).translate(text) or ""
+            except TooManyRequests:
+                raise RuntimeError("Google Translate is rate-limiting requests; try again later")
+            except Exception as e:
+                last = e
+            finally:
+                _gt_last[0] = time.time()
+        time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"translation failed: {last}")
+
+def translate_lines(lines, target, depth=0):
+    """Translate single-line strings, keeping order and count, in few requests."""
+    chunks, cur, size = [], [], 0
+    for line in lines:
+        if cur and size + len(line) + 1 > CHUNK_CHARS:
+            chunks.append(cur); cur, size = [], 0
+        cur.append(line); size += len(line) + 1
+    if cur:
+        chunks.append(cur)
+
+    out = []
+    for chunk in chunks:
+        res = google_translate("\n".join(chunk), target).split("\n")
+        if len(res) == len(chunk):
+            out.extend(res)
+        elif len(chunk) == 1:
+            out.append(" ".join(res))
+        elif depth >= 6:
+            raise RuntimeError("translator kept merging subtitle lines")
+        else:
+            # line breaks got merged: retry the chunk in two halves
+            mid = len(chunk) // 2
+            out.extend(translate_lines(chunk[:mid], target, depth + 1))
+            out.extend(translate_lines(chunk[mid:], target, depth + 1))
+    return out
+
+def translate_vtt(text, target):
+    header, cues = parse_vtt(text)
+    plain, italic = [], []
+    for _, body in cues:
+        joined = " ".join(l.strip() for l in body if l.strip())
+        italic.append(joined.startswith("<i>"))
+        plain.append(html.unescape(TAG_RE.sub("", joined)).strip())
+    todo = [i for i, p in enumerate(plain) if p]
+    done = translate_lines([plain[i] for i in todo], target)
+    translated = list(plain)
+    for i, tr in zip(todo, done):
+        translated[i] = tr
+    out = [header if header.startswith("WEBVTT") else "WEBVTT"]
+    for (timing, _), tr, it in zip(cues, translated, italic):
+        tr = html.escape(tr.strip(), quote=False)
+        out.append("\n".join(timing) + "\n" + (f"<i>{tr}</i>" if it else tr))
+    return "\n\n".join(out) + "\n"
+
+@app.get("/api/proxy/sub-translate")
+def proxy_sub_translate():
+    url = unb64(request.args.get("u", ""))
+    ref = unb64(request.args.get("ref", "")) or (BASE + "/")
+    target = request.args.get("to", "es")
+    if not url or not re.fullmatch(r"[a-z]{2}", target):
+        return jsonify({"error": "bad request"}), 400
+
+    key = hashlib.sha1(f"{url}|{target}".encode()).hexdigest()
+    path = os.path.join(SUB_CACHE_DIR, f"{key}.{target}.vtt")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            return Response(f.read(), mimetype="text/vtt")
+
+    r, _ = fetch_abs(url, ref)
+    if not r:
+        return jsonify({"error": "subtitle fetch failed"}), 502
+    try:
+        vtt = translate_vtt(r.text, target)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 502
+    os.makedirs(SUB_CACHE_DIR, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(vtt)
+    return Response(vtt, mimetype="text/vtt")
 
 @app.get("/api/debug/variant")
 def debug_variant():

@@ -2,3 +2,4 @@ Flask>=3.0,<4
 Flask-Cors>=4.0,<7
 curl-cffi>=0.7,<1
 beautifulsoup4>=4.12,<5
+deep-translator>=1.11,<2
