@@ -1,6 +1,6 @@
-# Hianime Stream Relay
+# Anime Nook
 
-A small Flask relay that searches an anime source, resolves available HLS
+Anime Nook is a small Flask relay that searches an anime source, resolves available HLS
 stream URLs, and rewrites playlists so a browser can play them through the
 relay. It includes a lightweight HTML player and a command-line stream probe.
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Anime Player</title>
+  <title>Anime Nook</title>
   <style>
     :root {
       --bg: #0d0f14;
@@ -352,7 +352,7 @@
   <header>
     <button class="brand" id="brandBtn" type="button" title="Home">
       <div class="logo"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></div>
-      <span>Anime Player</span>
+      <span>Anime Nook</span>
     </button>
     <button class="nav-home" id="homeBtn" type="button">Home</button>
     <form class="search" id="searchForm">
@@ -634,7 +634,7 @@
       if (animeId === currentAnimeId) highlightEp();
       updateNav();
       $("nowTitle").textContent = `${playingTitle} · Episode ${currentEp}`;
-      document.title = `Ep ${currentEp} · ${playingTitle}`;
+      document.title = `Ep ${currentEp} · ${playingTitle} · Anime Nook`;
       await fetchStream(animeId, currentEp);
     }
 
@@ -833,7 +833,7 @@
       document.body.dataset.view = view;
       const want = view === "home" ? "#home" : "#watch";
       if (location.hash !== want) history.pushState(null, "", want);
-      if (view === "home") { document.title = "Anime Player"; renderContinue(); }
+      if (view === "home") { document.title = "Anime Nook"; renderContinue(); }
     }
     window.addEventListener("popstate", () => {
       const view = location.hash === "#watch" && currentAnimeId ? "watch" : "home";
