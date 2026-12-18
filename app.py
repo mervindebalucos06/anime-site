@@ -230,6 +230,21 @@ def clean_qualities(master_text):
         out.append(label)
     return out
 
+# upstream tags every subtitle track as "en"; derive the real code from its label
+LANG_CODES = {
+    "english": "en", "spanish": "es", "español": "es", "espanol": "es",
+    "portuguese": "pt", "português": "pt", "french": "fr", "german": "de",
+    "italian": "it", "arabic": "ar", "russian": "ru", "indonesian": "id",
+    "thai": "th", "vietnamese": "vi", "turkish": "tr", "japanese": "ja",
+}
+
+def lang_from_label(label):
+    low = (label or "").lower()
+    for name, code in LANG_CODES.items():
+        if name in low:
+            return code
+    return None
+
 @app.get("/api/anime/search")
 def api_search():
     return jsonify({"results": search(request.args.get("q", ""))})
@@ -293,9 +308,10 @@ def api_stream(anime_id):
             continue
         if not surl.startswith("http"):
             surl = urljoin(chosen["embed"], surl)
+        label = s.get("label") or s.get("language") or s.get("lang") or "Sub"
         subs_out.append({
-            "label": s.get("label") or s.get("language") or s.get("lang") or "Sub",
-            "lang":  s.get("lang") or s.get("language") or "en",
+            "label": label,
+            "lang":  lang_from_label(label) or s.get("lang") or s.get("language") or "en",
             "proxy": f"/api/proxy/sub?u={quote(b64(surl))}&ref={quote(b64(chosen['embed']))}",
         })
 

@@ -233,8 +233,12 @@
         sel.appendChild(o);
       });
 
-      // prefer English if present, otherwise first
-      let pick = subs.findIndex(s => (s.lang || "").toLowerCase().startsWith("en"));
+      // prefer the remembered language (Spanish by default), then English, then first
+      const pref = getSubPref();
+      if (pref === "off") { sel.value = "off"; return; }
+      const findLang = code => subs.findIndex(s => (s.lang || "").toLowerCase().startsWith(code));
+      let pick = findLang(pref);
+      if (pick === -1) pick = findLang("en");
       if (pick === -1) pick = subs.length ? 0 : -1;
 
       if (pick >= 0) {
@@ -245,12 +249,22 @@
       }
     }
 
+    function getSubPref() {
+      try { return localStorage.getItem("subLang") || "es"; } catch (e) { return "es"; }
+    }
+    function setSubPref(code) {
+      try { localStorage.setItem("subLang", code); } catch (e) {}
+    }
+
     function switchSubtitle() {
       const val = document.getElementById("selSub").value;
       if (val === "off") {
         setOnlyTrack(-1);
+        setSubPref("off");
       } else {
-        setOnlyTrack(parseInt(val, 10));
+        const idx = parseInt(val, 10);
+        setOnlyTrack(idx);
+        if (subtitleTracks[idx]) setSubPref(subtitleTracks[idx].srclang);
       }
     }
 
