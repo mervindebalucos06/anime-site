@@ -207,9 +207,129 @@
     .ep.watched { color: var(--muted); background: var(--watched); }
     .ep.active { background: var(--accent); color: #fff; font-weight: 700; }
 
+    /* ---------- views ---------- */
+    body[data-view="home"] #watchView,
+    body[data-view="watch"] #homeView { display: none; }
+    .brand { border: 0; background: none; padding: 0; }
+    .nav-home {
+      border: 0; background: none; color: var(--muted); font-weight: 600;
+      padding: 6px 10px; border-radius: 8px;
+    }
+    .nav-home:hover { color: var(--text); background: var(--surface); }
+    body[data-view="home"] .nav-home { color: var(--text); }
+
+    /* ---------- home ---------- */
+    #homeView { flex: 1; overflow-y: auto; padding: 20px 20px 40px; }
+    .home-inner { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 34px; }
+    .home-msg { color: var(--muted); text-align: center; padding: 60px 20px; }
+    .home-msg .spinner { display: block; margin: 0 auto 14px; }
+    .home-msg button { margin-top: 12px; }
+
+    .hero {
+      position: relative; border-radius: 18px; overflow: hidden;
+      min-height: 380px; background: var(--surface); isolation: isolate;
+    }
+    .hero-slide {
+      position: absolute; inset: 0; display: flex; align-items: flex-end;
+      opacity: 0; transition: opacity .6s ease; pointer-events: none;
+    }
+    .hero-slide.on { opacity: 1; pointer-events: auto; }
+    .hero-slide img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; object-position: center 25%; z-index: -2;
+    }
+    .hero-slide::before {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background: linear-gradient(90deg, rgba(13,15,20,.96) 0%, rgba(13,15,20,.75) 38%, rgba(13,15,20,.1) 75%),
+                  linear-gradient(0deg, rgba(13,15,20,.9) 0%, transparent 45%);
+    }
+    .hero-body { padding: 36px 40px 56px; max-width: 620px; }
+    .hero-rank { color: var(--accent-2); font-weight: 700; font-size: 13px; letter-spacing: .04em; }
+    .hero h2 { margin: 8px 0 10px; font-size: clamp(24px, 3.4vw, 40px); line-height: 1.1; letter-spacing: -.02em; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px;
+      background: rgba(255,255,255,.1); color: var(--text);
+    }
+    .pill.sub { background: rgba(124,108,255,.25); }
+    .pill.dub { background: rgba(255,122,182,.22); }
+    .hero p {
+      margin: 0 0 18px; color: #c4c9d6; font-size: 14px;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .hero .btn { padding: 10px 20px; font-size: 15px; }
+    .hero-dots { position: absolute; left: 40px; bottom: 22px; display: flex; gap: 6px; }
+    .hero-dots button {
+      width: 8px; height: 8px; border-radius: 999px; border: 0; padding: 0;
+      background: rgba(255,255,255,.3); transition: width .25s, background .25s;
+    }
+    .hero-dots button.on { width: 26px; background: var(--accent); }
+    .hero-arrows { position: absolute; right: 20px; bottom: 16px; display: flex; gap: 8px; }
+    .hero-arrows button {
+      width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18);
+      background: rgba(13,15,20,.55); font-size: 18px; backdrop-filter: blur(6px);
+    }
+    .hero-arrows button:hover { background: var(--accent); border-color: var(--accent); }
+
+    .row-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .row-head h3 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+    .row-head h3::before {
+      content: ""; display: inline-block; width: 4px; height: 17px; border-radius: 2px;
+      background: var(--accent); margin-right: 10px; vertical-align: -2px;
+    }
+    .row-head .scrollers { display: flex; gap: 6px; }
+    .row-head .scrollers button {
+      width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--surface); font-size: 15px;
+    }
+    .row-head .scrollers button:hover { border-color: var(--accent); }
+    .row-head .clear { border: 0; background: none; color: var(--muted); font-size: 13px; }
+    .row-head .clear:hover { color: var(--text); }
+    .shelf {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 158px; gap: 14px;
+      overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 8px; scrollbar-width: thin;
+    }
+    .shelf::-webkit-scrollbar { height: 6px; }
+    .shelf::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 6px; }
+    .tile {
+      scroll-snap-align: start; border: 0; background: none; padding: 0;
+      text-align: left; display: flex; flex-direction: column; gap: 8px;
+    }
+    .tile .art {
+      position: relative; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden;
+      background: var(--surface-2);
+    }
+    .tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+    .tile .art .ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 800; color: var(--muted); }
+    .tile:hover img { transform: scale(1.05); }
+    .tile .art::after {
+      content: "▶"; position: absolute; inset: 0; display: grid; place-items: center;
+      font-size: 26px; color: #fff; background: rgba(13,15,20,.45); opacity: 0; transition: opacity .2s;
+    }
+    .tile:hover .art::after, .tile:focus-visible .art::after { opacity: 1; }
+    .tile .badges { position: absolute; left: 6px; bottom: 6px; display: flex; gap: 4px; z-index: 1; }
+    .tile .badges .pill { background: rgba(13,15,20,.8); font-size: 11px; padding: 2px 6px; }
+    .tile .badges .pill.sub { color: #c9c1ff; }
+    .tile .badges .pill.dub { color: #ffc2dc; }
+    .tile .rank {
+      position: absolute; left: 0; top: 0; z-index: 1; min-width: 34px; text-align: center;
+      background: var(--accent); color: #fff; font-weight: 800; font-size: 14px;
+      padding: 4px 8px; border-bottom-right-radius: 10px;
+    }
+    .tile .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--accent); z-index: 1; }
+    .tile .t {
+      font-size: 13.5px; font-weight: 500; line-height: 1.3;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .tile .m { font-size: 12px; color: var(--muted); margin-top: -4px; }
+
     /* ---------- responsive ---------- */
     @media (max-width: 980px) {
       main { grid-template-columns: 1fr; padding: 16px; }
+      #homeView { padding: 16px 16px 32px; }
+      .hero { min-height: 340px; }
+      .hero-body { padding: 24px 22px 54px; }
+      .hero-dots { left: 22px; }
       .side { min-height: auto; }
       .results-card { max-height: 320px; }
       .eps-card { max-height: 420px; }
@@ -220,16 +340,21 @@
       .brand span { display: none; }
       .player { border-radius: 8px; }
       .now h1 { font-size: 17px; }
+      .nav-home { display: none; }
+      .shelf { grid-auto-columns: 128px; gap: 10px; }
+      .hero { min-height: 320px; border-radius: 12px; }
+      .hero-arrows { display: none; }
     }
   </style>
 </head>
-<body>
+<body data-view="home">
 
   <header>
-    <div class="brand">
+    <button class="brand" id="brandBtn" type="button" title="Home">
       <div class="logo"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></div>
       <span>Anime Player</span>
-    </div>
+    </button>
+    <button class="nav-home" id="homeBtn" type="button">Home</button>
     <form class="search" id="searchForm">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input id="q" placeholder="Search anime…" autocomplete="off" value="detective conan">
@@ -242,7 +367,13 @@
     </div>
   </header>
 
-  <main>
+  <div id="homeView">
+    <div class="home-inner" id="homeInner">
+      <div class="home-msg"><div class="spinner"></div>Loading anime…</div>
+    </div>
+  </div>
+
+  <main id="watchView">
     <section class="stage">
       <div class="player">
         <video id="v" controls playsinline crossorigin="anonymous"></video>
@@ -318,6 +449,7 @@
     let currentRange = 0;
     let subtitleTracks = [];
     let searchToken = 0;
+    const posters = {};   // anime id -> poster url, for Continue Watching
 
     /* ---------- small helpers ---------- */
     const store = {
@@ -372,6 +504,7 @@
           const t = document.createElement("span");
           t.textContent = hit.title;
           b.appendChild(t);
+          if (hit.poster) posters[hit.id] = hit.poster;
           b.onclick = () => {
             document.querySelectorAll(".result").forEach(x => x.classList.toggle("active", x === b));
             loadEpisodes(hit.id, hit.title);
@@ -497,6 +630,7 @@
       const i = epIndex(currentEp);
       if (animeId === currentAnimeId && i >= 0 && Math.floor(i / RANGE) !== currentRange) showRange(Math.floor(i / RANGE));
       markWatched(animeId, currentEp);
+      addHistory(animeId, playingTitle, currentEp);
       if (animeId === currentAnimeId) highlightEp();
       updateNav();
       $("nowTitle").textContent = `${playingTitle} · Episode ${currentEp}`;
@@ -693,9 +827,210 @@
       }
     }
 
+    /* ---------- views ---------- */
+    function showView(view) {
+      if (view === "home") $("v").pause();
+      document.body.dataset.view = view;
+      const want = view === "home" ? "#home" : "#watch";
+      if (location.hash !== want) history.pushState(null, "", want);
+      if (view === "home") { document.title = "Anime Player"; renderContinue(); }
+    }
+    window.addEventListener("popstate", () => {
+      const view = location.hash === "#watch" && currentAnimeId ? "watch" : "home";
+      if (view === "home") $("v").pause();
+      document.body.dataset.view = view;
+      if (view === "home") renderContinue();
+    });
+
+    // open a show from the homepage: list it in the sidebar and load its episodes
+    function openAnime(id, title, poster) {
+      if (poster) posters[id] = poster;
+      const box = $("results");
+      box.innerHTML = "";
+      const b = document.createElement("button");
+      b.className = "result active";
+      b.dataset.id = id;
+      if (poster) {
+        const img = document.createElement("img");
+        img.src = poster; img.alt = ""; img.referrerPolicy = "no-referrer";
+        img.onerror = () => img.replaceWith(placeholder(title));
+        b.appendChild(img);
+      } else b.appendChild(placeholder(title));
+      const t = document.createElement("span"); t.textContent = title; b.appendChild(t);
+      b.onclick = () => loadEpisodes(id, title);
+      box.appendChild(b);
+      $("resCount").textContent = "1";
+      showView("watch");
+      return loadEpisodes(id, title);
+    }
+
+    /* ---------- continue watching ---------- */
+    function addHistory(id, title, ep) {
+      const list = store.get("history", []).filter(h => h.id !== id);
+      list.unshift({ id, title, ep: String(ep), poster: posters[id] || null, t: Date.now() });
+      store.set("history", list.slice(0, 20));
+    }
+    async function resumeAnime(h) {
+      await openAnime(h.id, h.title, h.poster);
+      if (epIndex(h.ep, episodesList) >= 0) playEpisode(h.id, h.ep);
+    }
+
+    /* ---------- homepage ---------- */
+    let homeData = null;
+    let heroTimer = null;
+
+    function tile({ id, title, poster, sub, dub, type, rank, meta, progress }, onClick) {
+      const b = document.createElement("button");
+      b.className = "tile"; b.type = "button"; b.title = title;
+      const art = document.createElement("div"); art.className = "art";
+      if (poster) {
+        const img = document.createElement("img");
+        img.src = poster; img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        img.onerror = () => { img.remove(); art.prepend(Object.assign(document.createElement("div"), { className: "ph", textContent: title.charAt(0).toUpperCase() })); };
+        art.appendChild(img);
+      } else {
+        art.appendChild(Object.assign(document.createElement("div"), { className: "ph", textContent: (title || "?").charAt(0).toUpperCase() }));
+      }
+      if (rank) art.appendChild(Object.assign(document.createElement("div"), { className: "rank", textContent: rank }));
+      if (sub || dub) {
+        const bd = document.createElement("div"); bd.className = "badges";
+        if (sub) bd.appendChild(Object.assign(document.createElement("span"), { className: "pill sub", textContent: `CC ${sub}` }));
+        if (dub) bd.appendChild(Object.assign(document.createElement("span"), { className: "pill dub", textContent: `DUB ${dub}` }));
+        art.appendChild(bd);
+      }
+      if (progress) art.appendChild(Object.assign(document.createElement("div"), { className: "progress" }));
+      b.appendChild(art);
+      b.appendChild(Object.assign(document.createElement("div"), { className: "t", textContent: title }));
+      const m = meta || type;
+      if (m) b.appendChild(Object.assign(document.createElement("div"), { className: "m", textContent: m }));
+      b.onclick = onClick || (() => openAnime(id, title, poster));
+      return b;
+    }
+
+    function shelfRow(name, tiles, extraHead) {
+      const sec = document.createElement("section");
+      const head = document.createElement("div"); head.className = "row-head";
+      head.appendChild(Object.assign(document.createElement("h3"), { textContent: name }));
+      const shelf = document.createElement("div"); shelf.className = "shelf";
+      tiles.forEach(t => shelf.appendChild(t));
+      const right = document.createElement("div"); right.className = "scrollers";
+      if (extraHead) right.appendChild(extraHead);
+      for (const [label, dir] of [["‹", -1], ["›", 1]]) {
+        const btn = document.createElement("button"); btn.type = "button"; btn.textContent = label;
+        btn.setAttribute("aria-label", dir < 0 ? "Scroll left" : "Scroll right");
+        btn.onclick = () => shelf.scrollBy({ left: dir * shelf.clientWidth * 0.85, behavior: "smooth" });
+        right.appendChild(btn);
+      }
+      head.appendChild(right);
+      sec.appendChild(head); sec.appendChild(shelf);
+      return sec;
+    }
+
+    function renderHero(slides) {
+      const hero = document.createElement("section"); hero.className = "hero";
+      const dots = document.createElement("div"); dots.className = "hero-dots";
+      let cur = 0;
+      const els = slides.map((s, i) => {
+        const el = document.createElement("div"); el.className = "hero-slide" + (i === 0 ? " on" : "");
+        if (s.banner) { const img = document.createElement("img"); img.src = s.banner; img.alt = ""; img.referrerPolicy = "no-referrer"; if (i > 0) img.loading = "lazy"; el.appendChild(img); }
+        const body = document.createElement("div"); body.className = "hero-body";
+        body.appendChild(Object.assign(document.createElement("div"), { className: "hero-rank", textContent: s.rank || "Spotlight" }));
+        body.appendChild(Object.assign(document.createElement("h2"), { textContent: s.title }));
+        const meta = document.createElement("div"); meta.className = "hero-meta";
+        (s.details || []).forEach(d => meta.appendChild(Object.assign(document.createElement("span"), { className: "pill", textContent: d })));
+        if (s.sub) meta.appendChild(Object.assign(document.createElement("span"), { className: "pill sub", textContent: `CC ${s.sub}` }));
+        if (s.dub) meta.appendChild(Object.assign(document.createElement("span"), { className: "pill dub", textContent: `DUB ${s.dub}` }));
+        body.appendChild(meta);
+        if (s.description) body.appendChild(Object.assign(document.createElement("p"), { textContent: s.description }));
+        const btn = Object.assign(document.createElement("button"), { className: "btn primary", type: "button", textContent: "▶  Watch now" });
+        btn.onclick = () => openAnime(s.id, s.title, null);
+        body.appendChild(btn);
+        el.appendChild(body);
+        hero.appendChild(el);
+        const d = document.createElement("button"); d.type = "button"; d.setAttribute("aria-label", `Slide ${i + 1}`);
+        if (i === 0) d.className = "on";
+        d.onclick = () => go(i, true);
+        dots.appendChild(d);
+        return el;
+      });
+      function go(i, user) {
+        cur = (i + els.length) % els.length;
+        els.forEach((e, k) => e.classList.toggle("on", k === cur));
+        [...dots.children].forEach((d, k) => d.classList.toggle("on", k === cur));
+        if (user) restart();
+      }
+      function restart() { clearInterval(heroTimer); heroTimer = setInterval(() => { if (document.body.dataset.view === "home" && !document.hidden) go(cur + 1); }, 7000); }
+      hero.appendChild(dots);
+      const arrows = document.createElement("div"); arrows.className = "hero-arrows";
+      for (const [label, dir] of [["‹", -1], ["›", 1]]) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+        b.setAttribute("aria-label", dir < 0 ? "Previous" : "Next");
+        b.onclick = () => go(cur + dir, true);
+        arrows.appendChild(b);
+      }
+      hero.appendChild(arrows);
+      restart();
+      return hero;
+    }
+
+    function renderContinue() {
+      const old = $("continueRow");
+      const list = store.get("history", []);
+      if (!homeData) return;
+      if (!list.length) { if (old) old.remove(); return; }
+      const clear = Object.assign(document.createElement("button"), { className: "clear", type: "button", textContent: "Clear" });
+      clear.onclick = () => { store.set("history", []); renderContinue(); };
+      const row = shelfRow("Continue Watching",
+        list.map(h => tile({ id: h.id, title: h.title, poster: h.poster, meta: `Episode ${h.ep}`, progress: true }, () => resumeAnime(h))),
+        clear);
+      row.id = "continueRow";
+      if (old) old.replaceWith(row);
+      else {
+        const hero = $("homeInner").querySelector(".hero");
+        hero ? hero.after(row) : $("homeInner").prepend(row);
+      }
+    }
+
+    async function loadHome() {
+      const inner = $("homeInner");
+      inner.innerHTML = '<div class="home-msg"><div class="spinner"></div>Loading anime…</div>';
+      try {
+        const r = await fetch(`${API}/api/home`);
+        const j = await r.json();
+        if (!r.ok || j.error) throw new Error(j.error || r.status);
+        homeData = j;
+        inner.innerHTML = "";
+        if (j.spotlight && j.spotlight.length) inner.appendChild(renderHero(j.spotlight));
+        if (j.trending && j.trending.length) {
+          inner.appendChild(shelfRow("Trending", j.trending.map(t => { posters[t.id] = t.poster; return tile({ ...t, rank: String(parseInt(t.rank, 10) || t.rank) }); })));
+        }
+        const order = ["Latest Episode", "Top Airing", "Most Popular", "New On HiAnime", "Most Favorite", "Latest Completed", "Top Upcoming"];
+        const sections = [...(j.sections || [])].sort((a, b) => {
+          const ia = order.indexOf(a.name), ib = order.indexOf(b.name);
+          return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        });
+        for (const s of sections) {
+          const name = s.name.replace(/On HiAnime/i, "Arrivals");
+          inner.appendChild(shelfRow(name, s.items.map(it => { if (it.poster) posters[it.id] = it.poster; return tile(it); })));
+        }
+        renderContinue();
+      } catch (e) {
+        inner.innerHTML = "";
+        const msg = document.createElement("div"); msg.className = "home-msg";
+        msg.textContent = "Couldn't load the homepage. Check that app.py is running and you're online.";
+        const retry = Object.assign(document.createElement("button"), { className: "btn primary", type: "button", textContent: "Try again" });
+        retry.onclick = loadHome;
+        msg.appendChild(document.createElement("br"));
+        msg.appendChild(retry);
+        inner.appendChild(msg);
+      }
+    }
+
     /* ---------- wiring ---------- */
-    $("searchForm").addEventListener("submit", e => { e.preventDefault(); doSearch(); });
-    document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => doSearch(c.dataset.q)));
+    $("searchForm").addEventListener("submit", e => { e.preventDefault(); showView("watch"); doSearch(); });
+    document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { showView("watch"); doSearch(c.dataset.q); }));
+    $("brandBtn").addEventListener("click", () => showView("home"));
+    $("homeBtn").addEventListener("click", () => showView("home"));
     $("typeSeg").addEventListener("click", e => {
       const b = e.target.closest("button[data-type]");
       if (!b || b.dataset.type === currentType) return;
@@ -728,7 +1063,8 @@
       if (e.key === "p" || e.key === "P") { if (!$("prevBtn").disabled) stepEp(-1); }
     });
 
-    doSearch();
+    history.replaceState(null, "", "#home");
+    loadHome();
   </script>
 </body>
 </html>

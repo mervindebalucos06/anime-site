@@ -249,6 +249,99 @@ def lang_from_label(label):
             return code
     return None
 
+# ---------- homepage ----------
+def _anime_id(href):
+    m = re.search(r"-(\d+)(?:[/?#]|$)", urlparse(href or "").path + "")
+    return m.group(1) if m else None
+
+def _text(el):
+    return re.sub(r"\s+", " ", el.get_text(" ", strip=True)).strip() if el else ""
+
+def _ticks(el):
+    def num(sel):
+        t = el.select_one(sel)
+        m = re.search(r"\d+", _text(t)) if t else None
+        return int(m.group()) if m else None
+    return num(".tick-sub"), num(".tick-dub")
+
+def _card(el):
+    """A poster card (.flw-item or sidebar <li>) -> dict, or None."""
+    name = el.select_one(".film-name a") or el.select_one("a[title]")
+    link = name or el.select_one("a[href]")
+    img = el.select_one("img")
+    aid = _anime_id(link.get("href") if link else None)
+    if not (name and aid):
+        return None
+    sub, dub = _ticks(el)
+    kind = el.select_one(".fdi-item")
+    return {
+        "id": aid,
+        "title": name.get("title") or _text(name),
+        "poster": (img.get("data-src") or img.get("src")) if img else None,
+        "sub": sub, "dub": dub,
+        "type": _text(kind) or None,
+    }
+
+def home():
+    hit = cget("home")
+    if hit:
+        return hit
+    soup = BeautifulSoup(robust_get(f"{BASE}/home").text, "html.parser")
+
+    spotlight = []
+    for el in soup.select(".deslide-item"):
+        btn = el.select_one(".desi-buttons a[href]")
+        aid = _anime_id(btn.get("href") if btn else None)
+        if not aid:
+            continue
+        img = el.select_one(".deslide-cover img")
+        details = [_text(d) for d in el.select(".sc-detail .scd-item") if _text(d) and not d.select(".tick")]
+        sub, dub = _ticks(el)
+        spotlight.append({
+            "id": aid,
+            "title": _text(el.select_one(".desi-head-title")),
+            "description": _text(el.select_one(".desi-description")),
+            "banner": (img.get("data-src") or img.get("src")) if img else None,
+            "rank": _text(el.select_one(".desi-sub-text")),
+            "details": details, "sub": sub, "dub": dub,
+        })
+
+    trending = []
+    for el in soup.select("#trending-home .swiper-slide .item"):
+        a = el.select_one("a.film-poster")
+        img = el.select_one("img")
+        aid = _anime_id(a.get("href") if a else None)
+        if aid:
+            trending.append({
+                "id": aid,
+                "title": (a.get("title") or _text(el.select_one(".film-title"))),
+                "poster": (img.get("data-src") or img.get("src")) if img else None,
+                "rank": _text(el.select_one(".number span")),
+            })
+
+    sections = []
+    for h in soup.select("h2.cat-heading"):
+        sec = h.find_parent("section") or h.find_parent(class_="block_area")
+        items = [c for c in (_card(x) for x in (sec.select(".flw-item") if sec else [])) if c]
+        if items:
+            sections.append({"name": _text(h), "items": items})
+    for h in soup.select(".anif-block-header"):
+        blk = h.find_parent(class_=lambda c: c and "anif-block" in c)
+        items = [c for c in (_card(x) for x in (blk.select("li") if blk else [])) if c]
+        if items:
+            sections.append({"name": _text(h), "items": items})
+
+    data = {"spotlight": spotlight, "trending": trending, "sections": sections}
+    cset("home", data, ttl=600)
+    return data
+
+@app.get("/api/home")
+def api_home():
+    try:
+        return jsonify(home())
+    except Exception as e:
+        return jsonify({"error": str(e)}), 502
+
 @app.get("/api/anime/search")
 def api_search():
     return jsonify({"results": search(request.args.get("q", ""))})
